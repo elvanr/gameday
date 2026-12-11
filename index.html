@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game-day stat tracker</title>
+<meta name="theme-color" content="#1f7a3e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Game day">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sideline-friendly, cheerful, zero paperwork
+   IDEA: a pitch-side tally board, like a kit-coloured scoreboard
+   PICTURE: the tap board itself, laid on mown pitch stripes
+   COLOUR and TYPE: grass green, chalk white, kit yellow accent; Inter, clear letterforms
+   LAYOUT: minutes strip, big button grid with an undo arrow on each; history as a scrolling table */
+:root{color-scheme:light dark;--bg:light-dark(#eef3ec,#0b1610);--ink:light-dark(#10231a,#eaf3ec);--g1:light-dark(#1f7a3e,#15492a);--g2:light-dark(#26874a,#1a5532);--acc:#ffd23f;--mut:light-dark(#566a5d,#9db3a4);--card:light-dark(#fff,#12241a);--line:light-dark(#d6e0d8,#23402e);--red:#d93a3f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.num,h1,h2{font-family:Inter,system-ui,sans-serif;letter-spacing:-.02em}.num{font-variant-numeric:tabular-nums;font-weight:800}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px max(3vw,12px);background:var(--g1);color:#fff}
+h1{margin:0;font-size:21px;white-space:nowrap;line-height:1.05;font-weight:700}
+nav{display:flex;gap:6px}
+nav a{color:#fff;text-decoration:none;padding:6px 14px;border-radius:999px;font-weight:600;font-size:15px;min-height:40px;display:inline-flex;align-items:center;border:2px solid rgba(255,255,255,.4)}
+nav a[aria-current=page]{background:#fff;color:var(--g1)}
+main{max-width:760px;margin:0 auto;padding:10px max(3vw,10px) 32px}
+.sync{font-size:13px;color:var(--mut);text-align:center;margin:6px 0 0}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;color:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{background:var(--g1);color:#fff;font-weight:600;padding:12px 18px}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.warn{background:var(--red)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.card h2{margin:0 0 6px;font-size:32px;line-height:1.05}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input{font:inherit;font-size:16px;width:100%;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.row>*{flex:1 1 140px}
+.board{border-radius:22px;padding:10px;background:repeating-linear-gradient(90deg,var(--g1) 0 56px,var(--g2) 56px 112px);color:#fff;box-shadow:0 10px 30px -14px rgba(0,40,10,.5)}
+.clock{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.clock .t{font-size:clamp(36px,11vw,54px);line-height:1;font-weight:700;letter-spacing:.5px}
+.clock small{display:block;font-size:14px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.onoff{min-height:62px;min-width:132px;padding:0 18px;font-size:20px;font-weight:700;background:#fff;color:var(--g1)}
+.clock{border-radius:16px;padding:8px 12px;margin-bottom:8px;border:2px solid transparent}
+.clock.is-on{background:rgba(255,255,255,.14);border-color:#7dff9e}
+.clock.is-off{background:rgba(16,20,18,.6);border-color:rgba(255,255,255,.25)}
+.clock.is-off .t{opacity:.5}
+.badge{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:15px;padding:4px 12px;border-radius:999px;margin-bottom:4px;white-space:nowrap}
+.is-on .badge{background:#7dff9e;color:#0b2a14}.is-off .badge{background:#cfd4d1;color:#1c1f1d}
+.dot{width:10px;height:10px;border-radius:50%;background:currentColor}.is-on .dot{animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.2}}
+.is-off .onoff{background:#cfd4d1;color:#1c1f1d}.is-on .onoff{background:#7dff9e;color:#0b2a14}
+.onoff{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.onoff .st{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.onoff small{font-size:12px;font-weight:600;opacity:.7}
+.onoff .dot{width:12px;height:12px}
+.hint{background:rgba(0,0,0,.28);border-radius:12px;padding:8px 12px;font-size:15px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grid .cell:last-child{grid-column:1/-1}.grid .cell:last-child .stat{min-height:56px;padding:8px 14px 8px 64px;flex-direction:row;align-items:center}.grid .cell:last-child .stat .num{position:absolute;right:14px;margin:0;font-size:30px;bottom:auto;top:50%;transform:translateY(-50%)}.grid .cell:last-child .minus{bottom:auto;top:50%;transform:translateY(-50%)}
+.key{font-size:13px;color:var(--mut);margin:10px 4px 0;line-height:1.45}.key b{color:var(--ink)}
+.stat{position:relative;text-align:left;background:rgba(0,0,0,.2);border:2px solid rgba(255,255,255,.6);color:#fff;min-height:90px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;user-select:none;touch-action:manipulation;transition:transform .08s}
+.stat b{font-size:17px;line-height:1.15;overflow-wrap:break-word}
+.stat i{font-style:normal;font-size:13px;opacity:.85;line-height:1.2}
+.stat .num{align-self:flex-end;margin-top:auto;padding-top:2px;font-size:44px;line-height:.9}
+.stat.goal{background:var(--acc);color:#10231a;border-color:var(--acc)}
+.stat.hit{transform:scale(.95);background:rgba(255,255,255,.4)}
+.stat.goal.hit{background:#fff}
+.cell{position:relative;display:grid}.cell>.stat{width:100%}
+.stat{padding:12px 12px 6px;justify-content:flex-start}
+.minus{display:grid;place-items:center;position:absolute;left:12px;bottom:10px;width:42px;height:42px;min-height:0;padding:0;border-radius:50%;background:transparent;border:1.5px solid rgba(255,255,255,.55);color:#fff}.minus svg{width:20px;height:20px}
+.goal+.minus{background:#10231a;color:#fff}
+.minus:disabled{visibility:hidden}
+.log{font-size:14px;opacity:.9;margin:10px 4px 2px;min-height:21px}
+.live{display:flex;flex-direction:column;min-height:calc(100vh - 78px);min-height:calc(100dvh - 78px)}.live .board{flex:1;display:flex;flex-direction:column}.live .grid{flex:1;grid-template-rows:repeat(3,minmax(90px,1fr)) auto}
+.end{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap}.end>*{flex:1 1 160px}
+.sumc{padding:16px}.sumc h2{font-size:23px;margin:0 0 12px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.sum div{border:1px solid var(--line);border-radius:14px;padding:10px;min-height:92px}
+.sum .num{font-size:40px;margin-bottom:4px;line-height:1;display:block}
+.sum span{font-size:14px;line-height:1.2;color:var(--mut);display:block}
+.adj{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.adj .num{font-size:52px;line-height:1}.adj .lab{flex:1;line-height:1.2}
+.adj button{min-width:56px;min-height:52px;font-size:18px;background:var(--bg);border:2px solid var(--line);font-weight:700}
+.sumc .row{margin-top:12px}.sumc .row>*{flex:1 1 0}.sumc .row .btn{min-height:60px;font-size:17px;padding:10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+td:nth-child(2){white-space:normal;min-width:90px}
+th{font-size:13px;color:var(--mut);font-weight:600}
+tr.tot td{font-weight:700;background:color-mix(in srgb,var(--g1) 12%,transparent)}
+td a{color:inherit;font-weight:600}
+.del{background:transparent;color:var(--red);font-weight:600;padding:0 8px;min-height:40px}
+.gcard{border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;margin-top:8px;position:relative}.gh{display:flex;justify-content:space-between;gap:8px;font-weight:600}.gh span{white-space:nowrap;color:var(--mut)}.gh a{color:inherit}
+.gs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 8px;margin-top:6px;font-size:13px;color:var(--mut)}.gs b{color:var(--ink);font-size:18px;margin-right:4px}.gcard .del{position:absolute;right:4px;bottom:4px}
+.season th{white-space:normal}.season th:nth-child(2),.season td:nth-child(2){text-align:right;min-width:0;white-space:nowrap}.season td:first-child{white-space:normal}.season td{font-size:16px}
+.legend{font-size:14px;color:var(--mut);margin-top:12px}
+.empty{color:var(--mut);text-align:center;padding:30px 10px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#10231a;color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+@media(max-width:380px){.stat b{font-size:16px}.onoff{min-width:110px;font-size:18px}}
+@media(prefers-reduced-motion:reduce){.stat{transition:none}.is-on .dot{animation:none}}
+</style></head><body>
+<header><h1>Game day</h1><nav><a href="#game" id="tGame">Game</a><a href="#history" id="tHist">History</a></nav></header>
+<main id="app"><p class="empty">Loading…</p></main>
+<p class="sync" id="sync">Saved on this phone</p>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const S=[
+ {k:'fs',n:'First scan',d:'he looks around while the ball moves between teammates',a:'FS'},
+ {k:'cs',n:'Critical scan',d:'he looks again while the ball travels to him',a:'CS'},
+ {k:'ft',n:'Directional first touch',d:'his first touch takes the ball away into space',a:'D-FT'},
+ {k:'p2',n:'Quick 2-touch pass',d:'quick 2-touch pass made',a:'Q2-T'},
+ {k:'pa',n:'Pre-assist',d:'the pass before the assist',a:'Pre-A'},
+ {k:'as',n:'Assist',d:'',a:'A'},
+ {k:'g',n:'Goals',d:'',a:'G'}];
+const N=Object.fromEntries(S.map(s=>[s.k,s.n]));
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const nice=ds=>{const [y,m,d]=ds.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
+const LS={get(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let games=LS.get('gst.games',{}), curId=LS.get('gst.cur',null), view=null, base=null, db=null;
+const cur=()=>curId&&games[curId]&&games[curId].status==='live'?games[curId]:null;
+const playMs=(g,now=Date.now())=>{let t=0;for(const [a,b] of g.spans)t+=(b??now)-a;return Math.max(0,t+(g.adj||0))};
+const onPitch=g=>{const l=g.spans[g.spans.length-1];return !!l&&l[1]==null};
+const counts=g=>{const c={};S.forEach(s=>c[s.k]=0);for(const e of g.events)if(c[e.k]!=null)c[e.k]++;return c};
+const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const mins=ms=>Math.round(ms/60000);
+const setSync=t=>$('#sync').textContent=t;
+let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),1400)};
+
+/* saving: phone first, then account */
+const pending=new Map();let writing=false;
+function save(g){g.updated=Date.now();games[g.id]=g;LS.set('gst.games',games);LS.set('gst.cur',curId);if(base){pending.set(g.id,g);flush()}}
+async function flush(){if(writing||!base)return;writing=true;try{while(pending.size){const [id,g]=pending.entries().next().value;pending.delete(id);try{await db.doc(base+'/'+id).set(JSON.parse(JSON.stringify(g)));setSync('Saved to your account')}catch(e){setSync('Saved on this phone (account save failed)')}}}finally{writing=false}}
+async function remove(id){delete games[id];if(curId===id)curId=null;LS.set('gst.games',games);LS.set('gst.cur',curId);if(base){try{await db.doc(base+'/'+id).delete()}catch(e){}}}
+
+/* wake lock keeps the screen on during a game, where allowed */
+let lock=null;async function wake(){try{if(cur()&&navigator.wakeLock&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
+
+function startForm(){return `<div class="card"><h2>New game</h2><p style="margin:0;color:var(--mut)">Fill in what you like, then start. Everything else is one tap.</p>
+<form id="newF"><label for="opp">Opponent (optional)</label><input id="opp" autocomplete="off" placeholder="e.g. Riverside U10">
+<label for="gd">Date</label><input id="gd" type="date" value="${today()}">
+<div class="row"><button class="btn" type="submit" style="min-height:60px;font-size:19px">Start game</button></div></form></div>`}
+
+function liveView(g){const c=counts(g),on=onPitch(g),btn=s=>`<div class="cell"><button class="stat" data-k="${s.k}"><b>${s.n}</b><span class="num" id="c_${s.k}">${c[s.k]}</span></button><button class="minus" id="m_${s.k}" data-m="${s.k}" aria-label="Take one ${s.n} off"${c[s.k]?'':' disabled'}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button></div>`;
+return `<div class="live"><div class="board"><div class="clock ${on?'is-on':'is-off'}"><div><span class="t num" id="clock">${fmt(playMs(g))}</span><small>${on?'Running':'Paused'}${g.opp?' · vs '+esc(g.opp):''}</small></div>
+<button class="onoff" id="onoff" aria-pressed="${on}"><span class="st"><i class="dot"></i>${on?'On Pitch':'Off Pitch'}</span><small>tap to switch</small></button></div>
+${!on&&!g.spans.length?`<p class="hint">Tap “Off Pitch” to switch to On Pitch when he steps on. The clock only counts his time on it.</p>`:''}
+<div class="grid">${S.map(btn).join('')}</div>
+</div>
+<div class="end"><button class="btn ghost" id="endB">End Game</button></div></div>
+<p class="key">${S.filter(s=>s.d).map(s=>`<b>${s.n}</b>: ${s.d}`).join(' · ')}</p>`}
+
+function summary(g){const c=counts(g),ms=playMs(g);return `<div class="card sumc"><h2>${g.opp?'vs '+esc(g.opp):'Game'} · ${esc(nice(g.date))}</h2>
+<div class="adj"><span class="num">${mins(ms)}</span><span class="lab">min played<br><small style="color:var(--mut)">Fix minutes:</small></span><button data-adj="-1" aria-label="One minute less">−1</button><button data-adj="1" aria-label="One minute more">+1</button></div>
+<div class="sum">${S.map(s=>`<div><span class="num">${c[s.k]}</span><span>${s.n}</span></div>`).join('')}</div>
+<div class="row"><button class="btn ghost" id="copy">Copy summary</button><button class="btn" id="again">Start next game</button></div></div>`}
+
+function history(){const list=Object.values(games).filter(g=>g.status==='done').sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created);
+if(!list.length)return `<div class="card"><h2>History</h2><p class="empty">No finished games yet. End a game and it lands here.</p></div>`;
+const tot={m:0};S.forEach(s=>tot[s.k]=0);
+const n=list.length;list.forEach(g=>{const c=counts(g);tot.m+=mins(playMs(g));S.forEach(s=>tot[s.k]+=c[s.k])});
+const avg=v=>(v/n).toFixed(1).replace(/\.0$/,''),p40=v=>tot.m>=10?(v/tot.m*40).toFixed(1).replace(/\.0$/,''):'–';
+const cards=list.map(g=>{const c=counts(g),m=mins(playMs(g));return `<div class="gcard"><div class="gh"><a href="#game" data-open="${esc(g.id)}">${esc(nice(g.date))}${g.opp?' · vs '+esc(g.opp):''}</a><span>${m} min</span></div><div class="gs">${S.map(s=>`<span><b>${c[s.k]}</b>${s.a}</span>`).join('')}</div><button class="del" data-del="${esc(g.id)}">Delete</button></div>`}).join('');
+return `<div class="card"><h2>Season so far</h2><p style="margin:0 0 10px;color:var(--mut)">${n} game${n>1?'s':''}, ${tot.m} minutes on the pitch.</p>
+<table class="season"><thead><tr><th>Stat</th><th>Total</th><th>Avg<br>per<br>game</th><th>Per<br>40<br>min</th></tr></thead><tbody>
+${S.map(s=>`<tr><td>${s.n}</td><td>${tot[s.k]}</td><td>${avg(tot[s.k])}</td><td>${p40(tot[s.k])}</td></tr>`).join('')}</tbody></table>
+<p class="legend"><b>Total</b> is the real count. <b>Avg per game</b> is the total shared equally across his games. <b>Per 40 min</b> is his pace: how many he would make in 40 minutes on the pitch (one full futsal game). It shows once 10 minutes are logged, so short tests don't give silly numbers.</p>
+<h2 style="margin-top:20px">Games</h2><p class="legend" style="margin-top:0">Tap a game's date to see or fix it.</p>${cards}
+<p class="legend">${S.map(s=>`${s.a} ${s.n}`).join(' · ')}</p>
+<div class="row"><button class="btn" id="dl">Download spreadsheet</button><button class="btn ghost" id="copycsv">Copy all games</button></div>
+<p class="legend">The file opens in Excel, Numbers or Google Sheets. Copy all games puts the same table on your clipboard to paste into a sheet or a note.</p>
+<p class="legend">Games are saved on this phone only. Download a spreadsheet every few games as a backup. To bring games back, or onto a new phone, pick that file here:</p>
+<label class="btn ghost" style="display:flex;align-items:center;justify-content:center;margin:0">Restore from a spreadsheet<input type="file" id="imp" accept=".csv,text/csv" hidden></label></div>`}
+function csv(sep){const q=v=>{v=String(v);return /[",\n\t]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const list=Object.values(games).filter(g=>g.status==='done').sort((a,b)=>a.date.localeCompare(b.date)||a.created-b.created);
+return [['Date','Opponent','Minutes',...S.map(s=>s.n)],...list.map(g=>{const c=counts(g);return [g.date,g.opp||'',mins(playMs(g)),...S.map(s=>c[s.k])]})].map(r=>r.map(q).join(sep)).join('\n')}
+
+let shown=null;
+function render(force){const h=location.hash==='#history'?'history':'game';
+const a=document.activeElement;if(!force&&a&&a.tagName==='INPUT'&&app.contains(a))return;
+$('#tGame').toggleAttribute('aria-current',h==='game');$('#tHist').toggleAttribute('aria-current',h==='history');
+$('#tGame').setAttribute('aria-current',h==='game'?'page':'false');$('#tHist').setAttribute('aria-current',h==='history'?'page':'false');
+if(h==='history'){app.innerHTML=history();return}
+const g=cur();if(g){app.innerHTML=liveView(g);return}
+const s=shown&&games[shown];app.innerHTML=(s?summary(s)+'<div style="height:14px"></div>':'')+(s?'':startForm());}
+
+setInterval(()=>{const g=cur(),e=$('#clock');if(g&&e)e.textContent=fmt(playMs(g))},1000);
+
+/* phone buzz: Android uses vibrate; iPhone (iOS 18+) gets a tick from a hidden switch */
+const hap=document.createElement('label');hap.style.cssText='position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden';hap.innerHTML='<input type="checkbox" switch tabindex="-1" aria-hidden="true">';document.body.appendChild(hap);
+function buzz(p){try{if(navigator.vibrate&&navigator.vibrate(p))return}catch(x){}try{hap.click();if(Array.isArray(p))setTimeout(()=>hap.click(),90)}catch(x){}}
+let lastTap=0,endArm=0,delArm=null;
+app.addEventListener('submit',e=>{e.preventDefault();if(e.target.id!=='newF')return;
+const id='g'+Date.now().toString(36);const g={id,date:$('#gd').value||today(),opp:$('#opp').value.trim().slice(0,60),status:'live',events:[],spans:[],adj:0,created:Date.now()};
+curId=id;shown=null;save(g);wake();render(true)});
+app.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t)return;const g=cur();
+if(t.dataset.k&&g){lastTap=Date.now();g.events.push({k:t.dataset.k,ts:Date.now(),on:onPitch(g)});save(g);buzz(25);
+$('#c_'+t.dataset.k).textContent=counts(g)[t.dataset.k];t.classList.add('hit');setTimeout(()=>t.classList.remove('hit'),140);
+$('#m_'+t.dataset.k).disabled=false;return}
+if(t.dataset.m&&g){if(Date.now()-lastTap<700)return;buzz([25,70,25]);const k=t.dataset.m;let i=g.events.length;while(i--&&g.events[i].k!==k);if(i<0)return;g.events.splice(i,1);save(g);const n=counts(g)[k];$('#c_'+k).textContent=n;t.disabled=!n;toast('Took one off '+N[k]);return}
+if(t.id==='onoff'&&g){const now=Date.now();if(onPitch(g))g.spans[g.spans.length-1][1]=now;else g.spans.push([now,null]);save(g);render(true);return}
+if(t.id==='endB'&&g){if(Date.now()-endArm>3000){endArm=Date.now();t.textContent='Tap again to end the game';t.classList.add('warn');t.classList.remove('ghost');setTimeout(()=>{if(t.isConnected){t.textContent='End Game';t.classList.remove('warn');t.classList.add('ghost')}},3000);return}
+if(onPitch(g))g.spans[g.spans.length-1][1]=Date.now();g.status='done';shown=g.id;curId=null;save(g);try{lock&&lock.release()}catch(x){}render(true);return}
+if(t.dataset.adj&&shown&&games[shown]){const s=games[shown];s.adj=(s.adj||0)+Number(t.dataset.adj)*60000;if(playMs(s)<=0&&Number(t.dataset.adj)<0)s.adj-=Number(t.dataset.adj)*60000;save(s);render(true);return}
+if(t.id==='dl'){const u=URL.createObjectURL(new Blob([csv(',')],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='game-stats-'+today()+'.csv';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return}
+if(t.id==='copycsv'){(navigator.clipboard?navigator.clipboard.writeText(csv('\t')):Promise.reject()).then(()=>toast('Copied all games'),()=>toast('Copy not allowed here'));return}
+if(t.id==='again'){shown=null;render(true);setTimeout(()=>$('#opp')&&$('#opp').focus(),50);return}
+if(t.id==='copy'&&shown&&games[shown]){const s=games[shown],c=counts(s);const txt=`${s.opp?'vs '+s.opp+', ':''}${nice(s.date)}: ${mins(playMs(s))} min played\n`+S.map(x=>`${x.n}: ${c[x.k]}`).join('\n');
+(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Copied'),()=>toast('Copy not allowed here'));return}
+if(t.dataset.open){shown=t.dataset.open;return}
+if(t.dataset.del){const id=t.dataset.del;if(delArm!==id){delArm=id;t.textContent='Sure?';setTimeout(()=>{if(t.isConnected){t.textContent='Delete';delArm=null}},3000);return}
+delArm=null;if(shown===id)shown=null;remove(id);render(true);toast('Game deleted')}});
+window.addEventListener('hashchange',()=>render(true));
+
+render(true);wake();
+
+/* restore games from a downloaded spreadsheet */
+function parseCsv(t){const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}else if(ch==='"')q=true;else if(ch===','){r.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(f);rows.push(r);r=[];f=''}else f+=ch}if(f||r.length){r.push(f);rows.push(r)}return rows.filter(x=>x.some(v=>v.trim()))}
+app.addEventListener('change',e=>{if(e.target.id!=='imp'||!e.target.files[0])return;e.target.files[0].text().then(t=>{const rows=parseCsv(t),h=rows.shift()||[];const ix=n=>h.findIndex(x=>x.trim().toLowerCase()===n.toLowerCase());
+const iD=ix('Date'),iO=ix('Opponent'),iM=ix('Minutes');if(iD<0||iM<0){toast('That file is not a game-stats spreadsheet');return}
+let added=0,base=Date.now();for(const r of rows){const date=(r[iD]||'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;const opp=iO<0?'':(r[iO]||'').trim().slice(0,60);
+if(Object.values(games).some(g=>g.status==='done'&&g.date===date&&(g.opp||'')===opp))continue;
+const ev=[];for(const s of S){let j=ix(s.n);if(j<0)j=ix(s.n.replace(/s$/,''));const n=j<0?0:Math.max(0,parseInt(r[j],10)||0);for(let k=0;k<n;k++)ev.push({k:s.k,ts:0,on:true})}
+const id='g'+(base++).toString(36);games[id]={id,date,opp,status:'done',events:ev,spans:[],adj:Math.max(0,parseFloat(r[iM])||0)*60000,created:base,updated:base};added++}
+LS.set('gst.games',games);toast(added?'Restored '+added+' game'+(added>1?'s':''):'No new games in that file');render(true)},()=>toast('Could not read that file'))});
+
+/* offline support and keeping data */
+setSync('Saved on this phone. Download a backup from History now and then.');
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body></html>
