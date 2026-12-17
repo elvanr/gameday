@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Game-day stat tracker</title>
+<title>Game Day stat tracker</title>
 <meta name="theme-color" content="#1f7a3e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Game day">
+<meta name="apple-mobile-web-app-title" content="Game Day">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
@@ -101,7 +101,7 @@ td a{color:inherit;font-weight:600}
 @media(max-width:380px){.stat b{font-size:16px}.onoff{min-width:110px;font-size:18px}}
 @media(prefers-reduced-motion:reduce){.stat{transition:none}.is-on .dot{animation:none}}
 </style></head><body>
-<header><h1>Game day</h1><nav><a href="#game" id="tGame">Game</a><a href="#history" id="tHist">History</a></nav></header>
+<header><h1>Game Day</h1><nav><a href="#game" id="tGame">Game</a><a href="#history" id="tHist">History</a></nav></header>
 <main id="app"><p class="empty">Loading…</p></main>
 <p class="sync" id="sync">Saved on this phone</p>
 <div class="toast" id="toast" role="status"></div>
@@ -112,7 +112,7 @@ const S=[
  {k:'cs',n:'Critical scan',d:'he looks again while the ball travels to him',a:'CS'},
  {k:'ft',n:'Directional first touch',d:'his first touch takes the ball away into space',a:'D-FT'},
  {k:'p2',n:'Quick 2-touch pass',d:'quick 2-touch pass made',a:'Q2-T'},
- {k:'pa',n:'Pre-assist',d:'the pass before the assist',a:'Pre-A'},
+ {k:'pa',n:'Key pass',d:'a pass that gives a teammate a real chance to score. It leads straight to a shot, or would have if the teammate had controlled it. If the chance is scored, tap Assist instead, not both',a:'KP'},
  {k:'as',n:'Assist',d:'',a:'A'},
  {k:'g',n:'Goals',d:'',a:'G'}];
 const N=Object.fromEntries(S.map(s=>[s.k,s.n]));
@@ -224,7 +224,7 @@ app.addEventListener('change',e=>{if(e.target.id!=='imp'||!e.target.files[0])ret
 const iD=ix('Date'),iO=ix('Opponent'),iM=ix('Minutes');if(iD<0||iM<0){toast('That file is not a game-stats spreadsheet');return}
 let added=0,base=Date.now();for(const r of rows){const date=(r[iD]||'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;const opp=iO<0?'':(r[iO]||'').trim().slice(0,60);
 if(Object.values(games).some(g=>g.status==='done'&&g.date===date&&(g.opp||'')===opp))continue;
-const ev=[];for(const s of S){let j=ix(s.n);if(j<0)j=ix(s.n.replace(/s$/,''));const n=j<0?0:Math.max(0,parseInt(r[j],10)||0);for(let k=0;k<n;k++)ev.push({k:s.k,ts:0,on:true})}
+const ev=[];for(const s of S){let j=ix(s.n);if(j<0)j=ix(s.n.replace(/s$/,''));if(j<0&&s.k==='pa')j=ix('Pre-assist');const n=j<0?0:Math.max(0,parseInt(r[j],10)||0);for(let k=0;k<n;k++)ev.push({k:s.k,ts:0,on:true})}
 const id='g'+(base++).toString(36);games[id]={id,date,opp,status:'done',events:ev,spans:[],adj:Math.max(0,parseFloat(r[iM])||0)*60000,created:base,updated:base};added++}
 LS.set('gst.games',games);toast(added?'Restored '+added+' game'+(added>1?'s':''):'No new games in that file');render(true)},()=>toast('Could not read that file'))});
 
