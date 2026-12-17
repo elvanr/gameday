@@ -1,6 +1,6 @@
 {
-  "name": "Game day stat tracker",
-  "short_name": "Game day",
+  "name": "Game Day stat tracker",
+  "short_name": "Game Day",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
